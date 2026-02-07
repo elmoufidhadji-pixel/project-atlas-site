@@ -1,14 +1,44 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { AddToCart } from "@/components/add-to-cart";
+import { JsonLd } from "@/components/json-ld";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { getProductByHandle } from "@/data/products";
 import { formatMoney } from "@/lib/pricing";
+import { absoluteUrl } from "@/lib/seo";
+
+export async function generateMetadata({
+  params,
+}: {
+  params?: Promise<{ handle: string }> | { handle: string };
+}): Promise<Metadata> {
+  const { handle } = await Promise.resolve(params ?? { handle: "" });
+  const product = getProductByHandle(handle);
+  if (!product) return {};
+
+  const image = product.images[0];
+  const url = absoluteUrl(`/shop/${product.handle}`);
+
+  return {
+    title: `${product.name} — Shop`,
+    description: product.tagline,
+    alternates: { canonical: url },
+    openGraph: {
+      title: `${product.name} — Shop`,
+      description: product.tagline,
+      url,
+      images: [
+        { url: absoluteUrl(image.src), width: image.width, height: image.height, alt: image.alt },
+      ],
+    },
+  };
+}
 
 export default async function ShopProductPage({
   params,
@@ -22,8 +52,43 @@ export default async function ShopProductPage({
   const image = product.images[0];
   const included = product.subscription_plans.find((p) => p.included_with_device);
 
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: [
+      { "@type": "ListItem", position: 1, name: "Accueil", item: absoluteUrl("/") },
+      { "@type": "ListItem", position: 2, name: "Shop", item: absoluteUrl("/shop") },
+      {
+        "@type": "ListItem",
+        position: 3,
+        name: product.name,
+        item: absoluteUrl(`/shop/${product.handle}`),
+      },
+    ],
+  };
+
+  const productJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.tagline,
+    image: [absoluteUrl(image.src)],
+    sku: product.id,
+    brand: { "@type": "Brand", name: "Atlas" },
+    offers: {
+      "@type": "Offer",
+      url: absoluteUrl(`/shop/${product.handle}`),
+      priceCurrency: product.price.currency,
+      price: String(product.price.amount),
+      availability: "https://schema.org/InStock",
+    },
+  };
+
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-4 py-12">
+      <JsonLd data={breadcrumbJsonLd} />
+      <JsonLd data={productJsonLd} />
+
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div className="space-y-2">
           <p className="text-muted-foreground text-sm">

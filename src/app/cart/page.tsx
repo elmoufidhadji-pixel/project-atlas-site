@@ -23,7 +23,8 @@ export default function CartPage() {
   const updateQty = useCartStore((s) => s.updateQty);
   const remove = useCartStore((s) => s.remove);
   const clear = useCartStore((s) => s.clear);
-  const subtotal = useCartStore((s) => s.subtotal());
+  const subtotalAmount = lines.reduce((acc, l) => acc + l.price.amount * l.qty, 0);
+  const subtotal = { amount: subtotalAmount, currency: "EUR" as const };
 
   if (lines.length === 0) {
     return (

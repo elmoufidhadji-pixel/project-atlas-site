@@ -59,7 +59,7 @@ function HeaderNav({ className }: { className?: string }) {
 }
 
 function HeaderActions({ className }: { className?: string }) {
-  const cartCount = useCartStore((s) => s.count());
+  const cartCount = useCartStore((s) => s.lines.reduce((acc, l) => acc + l.qty, 0));
 
   return (
     <div className={cn("flex items-center gap-1", className)}>

@@ -5,6 +5,7 @@ import "./globals.css";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { ThemeProvider } from "@/components/theme-provider";
+import { siteUrl } from "@/lib/seo";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
   },
   description:
     "Prototype e-commerce 100% original pour traceurs GPS (véhicules, vélo) et biotracker animal. Données, stock et checkout simulés.",
-  metadataBase: new URL("http://localhost:3000"),
+  metadataBase: new URL(siteUrl()),
   openGraph: {
     type: "website",
     title: "Atlas — Traceurs GPS & biotracker animal",

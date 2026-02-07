@@ -19,13 +19,7 @@ type CartState = {
   updateQty: (productId: string, qty: number) => void;
   remove: (productId: string) => void;
   clear: () => void;
-  subtotal: () => Money;
-  count: () => number;
 };
-
-function money(amount: number): Money {
-  return { amount, currency: "EUR" };
-}
 
 export const useCartStore = create<CartState>()(
   persist(
@@ -68,11 +62,6 @@ export const useCartStore = create<CartState>()(
       },
       remove: (productId) => set({ lines: get().lines.filter((l) => l.product_id !== productId) }),
       clear: () => set({ lines: [] }),
-      subtotal: () => {
-        const total = get().lines.reduce((acc, l) => acc + l.price.amount * l.qty, 0);
-        return money(total);
-      },
-      count: () => get().lines.reduce((acc, l) => acc + l.qty, 0),
     }),
     {
       name: "atlas_cart_v1",

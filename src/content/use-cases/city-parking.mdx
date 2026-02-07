@@ -1,0 +1,22 @@
+---
+title: "Parking urbain"
+---
+
+## Le problème
+
+En ville, un véhicule peut bouger sans que vous soyez présent (stationnement, remorquage, utilisation non autorisée).
+
+## Configuration recommandée (mock)
+
+1. Créez une zone “Stationnement”.
+2. Activez une alerte “mouvement” sur une plage horaire (ex: 22h → 7h).
+3. Utilisez une fréquence “équilibrée” pour limiter la consommation.
+
+## Conseils
+
+- Pour la première mise en route, faites une synchronisation **à l’extérieur**.
+- En parking souterrain, la réception peut être intermittente.
+
+## Résultat attendu
+
+Une notification si le véhicule quitte sa zone (ou détecte une activité), plus un historique simple à consulter.

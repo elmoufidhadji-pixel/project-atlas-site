@@ -40,7 +40,8 @@ function randomOrderId() {
 
 export default function CheckoutPage() {
   const lines = useCartStore((s) => s.lines);
-  const subtotal = useCartStore((s) => s.subtotal());
+  const subtotalAmount = lines.reduce((acc, l) => acc + l.price.amount * l.qty, 0);
+  const subtotal = { amount: subtotalAmount, currency: "EUR" as const };
   const clear = useCartStore((s) => s.clear);
 
   const [open, setOpen] = React.useState(false);
