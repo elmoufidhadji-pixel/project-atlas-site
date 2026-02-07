@@ -7,6 +7,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { IconCart, IconMenu, IconUser } from "@/components/ui/icons";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { useCartStore } from "@/lib/cart-store";
 import { cn } from "@/lib/utils";
 
 const NAV_ITEMS = [
@@ -58,6 +59,8 @@ function HeaderNav({ className }: { className?: string }) {
 }
 
 function HeaderActions({ className }: { className?: string }) {
+  const cartCount = useCartStore((s) => s.count());
+
   return (
     <div className={cn("flex items-center gap-1", className)}>
       <ThemeToggle />
@@ -68,7 +71,14 @@ function HeaderActions({ className }: { className?: string }) {
       </Button>
       <Button asChild variant="ghost" size="icon" aria-label="Panier">
         <Link href="/cart">
-          <IconCart className="size-4" />
+          <span className="relative">
+            <IconCart className="size-4" />
+            {cartCount > 0 ? (
+              <span className="bg-primary text-primary-foreground absolute -top-2 -right-2 grid min-w-4 place-items-center rounded-full px-1 text-[10px] leading-4">
+                {cartCount > 9 ? "9+" : cartCount}
+              </span>
+            ) : null}
+          </span>
         </Link>
       </Button>
     </div>

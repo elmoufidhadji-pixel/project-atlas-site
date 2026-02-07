@@ -31,7 +31,15 @@ function coverageLabel(product: Product) {
   };
 }
 
-export function ProductCard({ product, href }: { product: Product; href?: string }) {
+export function ProductCard({
+  product,
+  href,
+  ctaLabel = "Voir le modèle",
+}: {
+  product: Product;
+  href?: string;
+  ctaLabel?: string;
+}) {
   const link = href ?? `/trackers/${product.slug}`;
   const image = product.images[0];
   const coverage = coverageLabel(product);
@@ -81,7 +89,7 @@ export function ProductCard({ product, href }: { product: Product; href?: string
 
       <CardFooter className="flex items-center justify-between">
         <Link href={link} className="text-sm font-semibold underline-offset-4 hover:underline">
-          Voir le modèle
+          {ctaLabel}
         </Link>
         <span className="text-muted-foreground text-xs">Mock</span>
       </CardFooter>
