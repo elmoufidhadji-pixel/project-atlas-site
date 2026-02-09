@@ -3,14 +3,16 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { AddToCart } from "@/components/add-to-cart";
+import { AddToCartShopify } from "@/components/add-to-cart-shopify";
 import { JsonLd } from "@/components/json-ld";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { getProductByHandle } from "@/data/products";
 import { formatMoney } from "@/lib/pricing";
+import { shopifyMoneyToMoney } from "@/lib/shopify/convert";
+import { isShopifyConfigured } from "@/lib/shopify/config";
+import { getShopProductByHandle } from "@/lib/shopify/products";
 import { absoluteUrl } from "@/lib/seo";
 
 export async function generateMetadata({
@@ -19,23 +21,30 @@ export async function generateMetadata({
   params?: Promise<{ handle: string }> | { handle: string };
 }): Promise<Metadata> {
   const { handle } = await Promise.resolve(params ?? { handle: "" });
-  const product = getProductByHandle(handle);
+  const product = await getShopProductByHandle(handle);
   if (!product) return {};
 
-  const image = product.images[0];
+  const image = product.featuredImage;
   const url = absoluteUrl(`/shop/${product.handle}`);
 
   return {
-    title: `${product.name} — Shop`,
-    description: product.tagline,
+    title: `${product.title} — Shop`,
+    description: product.description,
     alternates: { canonical: url },
     openGraph: {
-      title: `${product.name} — Shop`,
-      description: product.tagline,
+      title: `${product.title} — Shop`,
+      description: product.description,
       url,
-      images: [
-        { url: absoluteUrl(image.src), width: image.width, height: image.height, alt: image.alt },
-      ],
+      images: image
+        ? [
+            {
+              url: image.url,
+              width: image.width ?? 1200,
+              height: image.height ?? 900,
+              alt: image.altText ?? product.title,
+            },
+          ]
+        : [],
     },
   };
 }
@@ -45,12 +54,30 @@ export default async function ShopProductPage({
 }: {
   params?: Promise<{ handle: string }> | { handle: string };
 }) {
+  if (!isShopifyConfigured()) {
+    return (
+      <div className="mx-auto max-w-3xl space-y-6 px-4 py-12">
+        <Badge variant="secondary">Shop</Badge>
+        <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Produit Shopify</h1>
+        <p className="text-muted-foreground text-base leading-relaxed">
+          Configuration requise: ajoutez <code>SHOPIFY_STORE_DOMAIN</code> et{" "}
+          <code>SHOPIFY_STOREFRONT_ACCESS_TOKEN</code> dans <code>.env.local</code>.
+        </p>
+        <Button asChild>
+          <Link href="/shop">Retour shop</Link>
+        </Button>
+      </div>
+    );
+  }
+
   const { handle } = await Promise.resolve(params ?? { handle: "" });
-  const product = getProductByHandle(handle);
+  const product = await getShopProductByHandle(handle);
   if (!product) notFound();
 
-  const image = product.images[0];
-  const included = product.subscription_plans.find((p) => p.included_with_device);
+  const image = product.featuredImage;
+  const variant = product.variants.nodes[0] ?? null;
+  if (!variant) notFound();
+  const price = shopifyMoneyToMoney(variant.price);
 
   const breadcrumbJsonLd = {
     "@context": "https://schema.org",
@@ -61,7 +88,7 @@ export default async function ShopProductPage({
       {
         "@type": "ListItem",
         position: 3,
-        name: product.name,
+        name: product.title,
         item: absoluteUrl(`/shop/${product.handle}`),
       },
     ],
@@ -70,16 +97,16 @@ export default async function ShopProductPage({
   const productJsonLd = {
     "@context": "https://schema.org",
     "@type": "Product",
-    name: product.name,
-    description: product.tagline,
-    image: [absoluteUrl(image.src)],
+    name: product.title,
+    description: product.description,
+    image: image ? [image.url] : [],
     sku: product.id,
     brand: { "@type": "Brand", name: "Atlas" },
     offers: {
       "@type": "Offer",
       url: absoluteUrl(`/shop/${product.handle}`),
-      priceCurrency: product.price.currency,
-      price: String(product.price.amount),
+      priceCurrency: price.currency,
+      price: String(price.amount),
       availability: "https://schema.org/InStock",
     },
   };
@@ -95,17 +122,15 @@ export default async function ShopProductPage({
             <Link href="/shop" className="hover:underline">
               Shop
             </Link>{" "}
-            / {product.name}
+            / {product.title}
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary">Produit</Badge>
-            <Badge variant="outline">
-              {product.subscription_required ? "Abonnement" : "Sans abonnement"}
-            </Badge>
+            <Badge variant="outline">Checkout Shopify</Badge>
           </div>
-          <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">{product.name}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">{product.title}</h1>
           <p className="text-muted-foreground max-w-2xl text-base leading-relaxed md:text-lg">
-            {product.tagline}
+            {product.description}
           </p>
         </div>
       </header>
@@ -114,14 +139,20 @@ export default async function ShopProductPage({
         <Card className="overflow-hidden">
           <CardContent className="p-0">
             <div className="bg-muted/30">
-              <Image
-                src={image.src}
-                alt={image.alt}
-                width={image.width}
-                height={image.height}
-                className="h-auto w-full object-cover"
-                priority
-              />
+              {image ? (
+                <Image
+                  src={image.url}
+                  alt={image.altText ?? product.title}
+                  width={image.width ?? 1200}
+                  height={image.height ?? 900}
+                  className="h-auto w-full object-cover"
+                  priority
+                />
+              ) : (
+                <div className="flex aspect-[4/3] items-center justify-center">
+                  <span className="text-muted-foreground text-xs">Image</span>
+                </div>
+              )}
             </div>
           </CardContent>
         </Card>
@@ -132,85 +163,66 @@ export default async function ShopProductPage({
               <div className="flex items-end justify-between gap-3">
                 <div>
                   <p className="text-muted-foreground text-xs">Prix</p>
-                  <p className="text-2xl font-semibold">{formatMoney(product.price)}</p>
+                  <p className="text-2xl font-semibold">{formatMoney(price)}</p>
                 </div>
                 <div className="text-right">
-                  <p className="text-muted-foreground text-xs">Abonnement</p>
-                  <p className="text-sm font-semibold">
-                    {included ? `${included.duration_months} mois inclus` : "Requis"}
-                  </p>
+                  <p className="text-muted-foreground text-xs">Variant</p>
+                  <p className="text-sm font-semibold">{variant.title}</p>
                 </div>
               </div>
 
-              <AddToCart product={product} />
+              <AddToCartShopify
+                variantId={variant.id}
+                priceLabel={formatMoney(price)}
+                defaultQty={1}
+              />
 
               <p className="text-muted-foreground text-xs leading-relaxed">
-                Checkout simulé. Les conditions d’usage, couverture et autonomie sont indicatives
-                (prototype).
+                Le paiement s&apos;effectue sur Shopify Checkout. Les autres pages Atlas (compte/support)
+                restent des mocks.
               </p>
             </CardContent>
           </Card>
 
-          <Tabs defaultValue="highlights">
+          <Tabs defaultValue="description">
             <TabsList className="w-full">
-              <TabsTrigger value="highlights" className="flex-1">
-                Points forts
+              <TabsTrigger value="description" className="flex-1">
+                Description
               </TabsTrigger>
-              <TabsTrigger value="specs" className="flex-1">
-                Specs
+              <TabsTrigger value="delivery" className="flex-1">
+                Livraison
               </TabsTrigger>
-              <TabsTrigger value="limits" className="flex-1">
-                Conditions
+              <TabsTrigger value="returns" className="flex-1">
+                Retours
               </TabsTrigger>
             </TabsList>
 
-            <TabsContent value="highlights" className="space-y-3">
+            <TabsContent value="description" className="space-y-3">
               <Card>
                 <CardContent className="space-y-2 p-6 text-sm">
-                  <ul className="list-disc space-y-1 pl-5">
-                    {product.highlights.map((h) => (
-                      <li key={h}>{h}</li>
-                    ))}
-                  </ul>
+                  <p className="text-muted-foreground leading-relaxed">{product.description}</p>
                 </CardContent>
               </Card>
             </TabsContent>
 
-            <TabsContent value="specs" className="space-y-3">
+            <TabsContent value="delivery" className="space-y-3">
               <Card>
                 <CardContent className="space-y-3 p-6 text-sm">
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-muted-foreground">Autonomie (typique)</p>
-                    <p className="text-right font-semibold">
-                      {product.battery_range.typical_days[0]}–
-                      {product.battery_range.typical_days[1]} jours
-                    </p>
-                  </div>
-                  <Separator />
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-muted-foreground">Réseau</p>
-                    <p className="text-right font-semibold">{product.network_type}</p>
-                  </div>
-                  <Separator />
-                  <div className="flex items-start justify-between gap-3">
-                    <p className="text-muted-foreground">Taille</p>
-                    <p className="text-right font-semibold">
-                      {product.size.mm.w}×{product.size.mm.h}×{product.size.mm.d} mm ·{" "}
-                      {product.size.weight_g} g
-                    </p>
-                  </div>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Livraison calculee sur Shopify Checkout selon l&apos;adresse et les options
+                    disponibles.
+                  </p>
                 </CardContent>
               </Card>
             </TabsContent>
 
-            <TabsContent value="limits" className="space-y-3">
+            <TabsContent value="returns" className="space-y-3">
               <Card>
                 <CardContent className="space-y-2 p-6 text-sm">
-                  <ul className="list-disc space-y-1 pl-5">
-                    {product.limitations.map((l) => (
-                      <li key={l}>{l}</li>
-                    ))}
-                  </ul>
+                  <p className="text-muted-foreground leading-relaxed">
+                    Les conditions de retours et remboursements sont definies dans Shopify. (Cette
+                    section peut etre enrichie avec du contenu CMS.)
+                  </p>
                 </CardContent>
               </Card>
             </TabsContent>

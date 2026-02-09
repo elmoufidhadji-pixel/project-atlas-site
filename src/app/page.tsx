@@ -54,7 +54,7 @@ const TESTIMONIALS = [
   { product: "Atlas Bike", quote: "Autonomie cohérente même en ville dense.", author: "Marc D." },
 ];
 
-function formatPrice(amount: number, currency: "EUR") {
+function formatPrice(amount: number, currency: string) {
   return new Intl.NumberFormat("fr-FR", { style: "currency", currency }).format(amount);
 }
 

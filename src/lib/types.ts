@@ -1,6 +1,6 @@
 export type Money = {
   amount: number;
-  currency: "EUR";
+  currency: string;
 };
 
 export type SubscriptionPlanId = "monthly" | "annual" | "triannual";

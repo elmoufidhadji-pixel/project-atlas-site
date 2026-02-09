@@ -33,6 +33,12 @@ npx playwright install
 ## Variables d’environnement
 
 - `NEXT_PUBLIC_SITE_URL` (optionnel): URL canonique pour sitemap + metadata. Par défaut: `http://localhost:3000`.
+- `SHOPIFY_STORE_DOMAIN` (optionnel): ex `testjpeg.myshopify.com` (active l'integration Shopify Storefront API)
+- `SHOPIFY_STOREFRONT_ACCESS_TOKEN` (optionnel): token Storefront API (ne jamais commit)
+- `SHOPIFY_STOREFRONT_API_VERSION` (optionnel): par defaut `2024-10`
+
+Si `SHOPIFY_*` n'est pas configure, `/shop`, `/cart`, `/checkout` affichent un message de configuration.
+Apres avoir modifie `.env.local`, relance `npm run dev`.
 
 ## Routes (MVP+)
 
@@ -82,10 +88,12 @@ src/
   components/
     account-nav.tsx
     add-to-cart.tsx
+    add-to-cart-shopify.tsx
     diagnostic-wizard.tsx
     json-ld.tsx
     product-card.tsx
     product-compare-table.tsx
+    shopify-product-card.tsx
     quiz-wizard.tsx
     site-header.tsx
     site-footer.tsx
@@ -106,6 +114,7 @@ src/
     mdx.ts
     pricing.ts
     seo.ts
+    shopify/...
     types.ts
     utils.ts
 ```
@@ -127,6 +136,7 @@ src/
 - Home + listing trackers + images placeholder originales
 - Compare + quiz
 - Shop + cart + checkout mock (zustand)
+- Shopify Storefront API (catalogue + cart + checkout redirect) quand `SHOPIFY_*` est configure
 - Support + diagnostic + articles MDX
 - Account portal MVP (auth mock via cookie)
 - SEO + sitemap/robots + Playwright smoke

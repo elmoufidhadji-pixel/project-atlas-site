@@ -11,7 +11,6 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/co
 import { PRODUCTS } from "@/data/products";
 import { SUPPORT_ARTICLES } from "@/data/supportArticles";
 import { USE_CASES } from "@/data/useCases";
-import { useCartStore } from "@/lib/cart-store";
 import { cn } from "@/lib/utils";
 
 type MegaItem = { label: string; href: string; meta?: string };
@@ -197,7 +196,29 @@ function DesktopNav() {
 }
 
 function HeaderActions({ className }: { className?: string }) {
-  const cartCount = useCartStore((s) => s.lines.reduce((acc, l) => acc + l.qty, 0));
+  const [cartCount, setCartCount] = React.useState(0);
+
+  React.useEffect(() => {
+    let cancelled = false;
+
+    async function load() {
+      try {
+        const res = await fetch("/api/cart", { cache: "no-store" });
+        const json = (await res.json()) as { totalQuantity?: number };
+        if (cancelled) return;
+        setCartCount(Math.max(0, Number(json.totalQuantity ?? 0) || 0));
+      } catch {
+        // Ignore: keep last known value.
+      }
+    }
+
+    void load();
+    const id = window.setInterval(load, 10_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, []);
 
   return (
     <div className={cn("flex items-center gap-1", className)}>

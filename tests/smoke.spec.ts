@@ -30,11 +30,28 @@ test("quiz completes", async ({ page }) => {
   await expect(page.getByRole("link", { name: /Voir la page tracker/i })).toBeVisible();
 });
 
-test("cart loads (mock add to cart)", async ({ page }) => {
-  await page.goto("/shop/atlas-classic");
+test("cart loads (Shopify integration)", async ({ page }) => {
+  const hasShopifyEnv = Boolean(
+    process.env.SHOPIFY_STORE_DOMAIN && process.env.SHOPIFY_STOREFRONT_ACCESS_TOKEN,
+  );
+
+  if (!hasShopifyEnv) {
+    await page.goto("/cart");
+    await expect(page.getByRole("heading", { name: /Panier Shopify/i })).toBeVisible();
+    await expect(page.getByText(/Configuration requise/i)).toBeVisible();
+    return;
+  }
+
+  await page.goto("/shop");
+  await expect(page.getByRole("heading", { name: /Boutique Atlas/i })).toBeVisible();
+
+  const firstPdpLink = page.getByRole("link", { name: /Voir la fiche/i }).first();
+  await expect(firstPdpLink).toBeVisible();
+  await firstPdpLink.click();
+
   await page.getByRole("button", { name: /Ajouter au panier/i }).click();
-  await page.getByRole("button", { name: "Aller au panier" }).click();
+  await page.getByRole("link", { name: "Voir le panier" }).click();
+
   await expect(page).toHaveURL(/\/cart$/);
   await expect(page.getByRole("heading", { name: "Votre panier" })).toBeVisible();
-  await expect(page.getByText("Atlas Classic")).toBeVisible();
 });

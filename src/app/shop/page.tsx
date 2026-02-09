@@ -1,19 +1,24 @@
 import Link from "next/link";
 
-import { ProductCard } from "@/components/product-card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { PRODUCTS } from "@/data/products";
+import { ShopifyProductCard } from "@/components/shopify-product-card";
+import { isShopifyConfigured } from "@/lib/shopify/config";
+import { listShopProducts } from "@/lib/shopify/products";
 
-export default function ShopPage() {
+export const dynamic = "force-dynamic";
+
+export default async function ShopPage() {
+  const products = await listShopProducts(24);
+
   return (
     <div className="mx-auto max-w-6xl space-y-10 px-4 py-12">
       <header className="space-y-3">
         <Badge variant="secondary">Shop</Badge>
-        <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Boutique Atlas (mock)</h1>
+        <h1 className="text-3xl font-semibold tracking-tight md:text-5xl">Boutique Atlas</h1>
         <p className="text-muted-foreground max-w-2xl text-base leading-relaxed md:text-lg">
-          Fiches produits transactionnelles avec panier et checkout simulés.
+          Catalogue Shopify reel, panier et checkout via Shopify Checkout.
         </p>
         <div className="flex flex-wrap gap-2">
           <Button asChild>
@@ -25,17 +30,28 @@ export default function ShopPage() {
         </div>
       </header>
 
+      {!isShopifyConfigured() ? (
+        <div className="rounded-xl border p-4 text-sm">
+          <p className="font-semibold">Configuration requise</p>
+          <p className="text-muted-foreground mt-1">
+            Ajoutez <code>SHOPIFY_STORE_DOMAIN</code> et{" "}
+            <code>SHOPIFY_STOREFRONT_ACCESS_TOKEN</code> dans <code>.env.local</code> pour afficher
+            le catalogue reel.
+          </p>
+        </div>
+      ) : null}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {PRODUCTS.map((p) => (
-          <ProductCard key={p.id} product={p} href={`/shop/${p.handle}`} ctaLabel="Voir la fiche" />
+        {products.map((p) => (
+          <ShopifyProductCard key={p.id} product={p} />
         ))}
       </div>
 
       <Separator />
 
       <p className="text-muted-foreground text-xs leading-relaxed">
-        Le shop est un parcours d’achat mock (pas de paiement réel). Les pages “Compte” et “Support”
-        simulent le post-achat.
+        Les pages “Compte” et “Support” restent des mocks pour le post-achat; le checkout est gere
+        par Shopify.
       </p>
     </div>
   );
